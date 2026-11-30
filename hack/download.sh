@@ -43,6 +43,8 @@ fork_asset_sha256() {
     kine/v0.16.5.vcluster.2/kine-arm64) echo 00ca19b0d002e10bac159abadf208d528c04ccec800b8c317eb05bc4fafe0457 ;;
     kine/v0.17.5.vcluster.0/kine-amd64) echo bf96ef63c0da30ea138a9f239b690acbfdf25f155713f1c9a73008e10d5d07b5 ;;
     kine/v0.17.5.vcluster.0/kine-arm64) echo 06035d50ed445a10e390365623da10514510536db1729972adbafaa8d63ec919 ;;
+    kine/v0.17.6.vcluster.0/kine-amd64) echo efcf68415e1efbf52f872fa57ee566ebe914ba4c6c947319cbbc9d1a877673af ;;
+    kine/v0.17.6.vcluster.0/kine-arm64) echo 7cf4c7257ac409930b7529bf18068063d0adbfad0f8e89f73ee67025f9cecb70 ;;
     tailscale/v1.78.1-loft.11/tailscaled-linux-amd64) echo dcea869998d08d22c5f899eb878d30a17674e9a0b58a408f01a298cd872923d3 ;;
     tailscale/v1.78.1-loft.11/tailscaled-linux-arm64) echo 009b65d563939613340c9ce856ef535efce90a90da7760e2a96b6d774cee2b8d ;;
     tailscale/v1.78.1-loft.15/tailscaled-linux-amd64) echo 8cd198fef877c04588f13fdbb98e8063f8ab9a0547264a77559b89ff7a086a66 ;;
