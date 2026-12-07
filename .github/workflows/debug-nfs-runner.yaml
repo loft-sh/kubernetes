@@ -1,0 +1,79 @@
+# Temporary: why NFS e2e specs time out on the large-8_32 Ubuntu 26.04 runners.
+# Do not merge.
+name: Debug NFS on the runner
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/debug-nfs-runner.yaml
+
+permissions: {}
+
+jobs:
+  nfs:
+    runs-on: large-8_32
+    timeout-minutes: 30
+    env:
+      NFS_IMAGE: registry.k8s.io/e2e-test-images/volume/nfs:1.6.0
+      KIND_VERSION: v0.33.0
+    steps:
+      - name: Host
+        run: |
+          uname -a
+          grep PRETTY_NAME /etc/os-release
+          lsmod | grep -E '^(nfs|nfsd|lockd|sunrpc|br_netfilter|overlay)\b' || true
+          sudo aa-status 2>/dev/null | head -5 || true
+          docker version --format '{{.Server.Version}}'
+          sudo iptables --version; sudo nft --version || true
+          sysctl net.bridge.bridge-nf-call-iptables net.ipv4.ip_forward 2>/dev/null || true
+
+      - name: NFS server and client in plain docker
+        run: |
+          docker run -d --name nfs --privileged "$NFS_IMAGE"
+          sleep 15
+          docker logs nfs
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' nfs)
+          docker exec nfs sh -c 'cat /proc/fs/nfsd/versions; rpcinfo -p'
+          docker run --rm --privileged alpine:3.22 sh -c "apk add -q nfs-utils >/dev/null
+            mkdir -p /mnt/t
+            timeout 60 mount -v -t nfs -o vers=3,nolock $ip:/exports /mnt/t && echo DOCKER-V3-OK && umount /mnt/t
+            timeout 60 mount -v -t nfs $ip:/exports /mnt/t && echo DOCKER-DEFAULT-OK" || true
+          docker rm -f nfs
+
+      - name: Kind cluster
+        run: |
+          curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "$(curl -fsSL "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64.sha256sum" | cut -d' ' -f1)  kind" | sha256sum -c -
+          chmod +x kind
+          printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\n- role: worker\n' > kind.yaml
+          ./kind create cluster --config kind.yaml --wait 5m
+
+      - name: NFS server pod and a client pod on the other worker
+        run: |
+          kubectl run nfs-server --image="$NFS_IMAGE" --overrides='{"spec":{"nodeName":"kind-worker","containers":[{"name":"nfs-server","image":"'"$NFS_IMAGE"'","securityContext":{"privileged":true}}]}}'
+          kubectl wait --for=condition=Ready pod/nfs-server --timeout=3m
+          ip=$(kubectl get pod nfs-server -o jsonpath='{.status.podIP}')
+          echo "server pod IP: $ip"
+          kubectl logs nfs-server
+          kubectl exec nfs-server -- sh -c 'cat /proc/fs/nfsd/versions; rpcinfo -p'
+          cat <<EOF | kubectl apply -f -
+          apiVersion: v1
+          kind: Pod
+          metadata: {name: nfs-client}
+          spec:
+            nodeName: kind-worker2
+            containers:
+            - {name: c, image: busybox:1.37, command: [sh, -c, "ls -la /mnt && sleep 3600"], volumeMounts: [{name: v, mountPath: /mnt}]}
+            volumes:
+            - {name: v, nfs: {server: "$ip", path: /exports}}
+          EOF
+          kubectl wait --for=condition=Ready pod/nfs-client --timeout=3m && echo KIND-POD-MOUNT-OK || true
+          kubectl describe pod nfs-client | tail -15
+          for n in kind-worker kind-worker2; do
+            echo "== mount from node $n"
+            docker exec "$n" sh -c "rpcinfo -p $ip; mkdir -p /mnt/t; timeout 60 mount -v -t nfs -o vers=3 $ip:/exports /mnt/t && echo NODE-V3-OK && umount /mnt/t; timeout 60 mount -v -t nfs -o vers=4.2 $ip:/exports /mnt/t && echo NODE-V42-OK && umount /mnt/t" || true
+          done
+
+      - name: Kernel messages
+        if: always()
+        run: sudo dmesg | grep -iE 'nfs|rpc|svc|lockd|apparmor|audit|denied' | tail -80 || true
