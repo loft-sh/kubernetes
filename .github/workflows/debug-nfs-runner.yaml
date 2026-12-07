@@ -14,6 +14,10 @@ jobs:
   nfs-e2e:
     runs-on: large-8_32
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        nfs-server-tag: ["1.6.0", "1.4"]
     env:
       K8S_DIR: k8s-src
     steps:
@@ -27,6 +31,13 @@ jobs:
         with:
           version: v1.36.7
           dir: ${{ env.K8S_DIR }}
+
+      - name: NFS server image volume/nfs:${{ matrix.nfs-server-tag }}
+        env:
+          TAG: ${{ matrix.nfs-server-tag }}
+        run: |
+          sed -i -E "s#(\"volume/nfs\", )\"[0-9.]+\"#\\1\"${TAG}\"#" "$K8S_DIR/test/utils/image/manifest.go"
+          grep -n '"volume/nfs"' "$K8S_DIR/test/utils/image/manifest.go"
 
       - name: Watch blocked tasks
         run: |
