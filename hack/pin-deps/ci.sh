@@ -189,11 +189,14 @@ no_vet_goflags() {
 }
 
 # Runs the Kubernetes unit tests, as upstream's pull-kubernetes-unit does.
-# Env: WHAT to narrow them to packages (see make test).
+# make test runs them with -race and a 180s timeout per package; some packages
+# (apimachinery's cbor fuzz tests, ~90s alone) exceed that on a shared runner,
+# so the default here is 600s.
+# Env: WHAT to narrow them to packages (see make test), KUBE_TIMEOUT.
 cmd_unit() {
   local k8s_dir="${1:?usage: $0 unit <kubernetes source dir>}"
   cd "$k8s_dir"
-  GOFLAGS="$(no_vet_goflags)" make test
+  GOFLAGS="$(no_vet_goflags)" KUBE_TIMEOUT="${KUBE_TIMEOUT:--timeout=600s}" make test
 }
 
 # Runs the Kubernetes integration tests, as upstream's
