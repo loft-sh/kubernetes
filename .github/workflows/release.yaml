@@ -59,7 +59,7 @@ jobs:
           echo "${matrix}" | jq -r '.include[] | "- \(.version) on \(.runner)"' >> "$GITHUB_STEP_SUMMARY"
 
   # Downloads the binaries, or builds them from source with Go dependency pins
-  # and runs the unit, integration and e2e tests on them (on large-8_32), then
+  # and runs the unit, integration and e2e tests on them (on large-amd64-8_32-ubuntu2404), then
   # publishes the release and images.
   release:
     needs: versions

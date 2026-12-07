@@ -2,3 +2,4 @@ self-hosted-runner:
   # loft-sh larger GitHub-hosted runners, see "Use large GitHub runners in CI" in Notion.
   labels:
     - large-8_32
+    - large-amd64-8_32-ubuntu2404

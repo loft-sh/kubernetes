@@ -136,7 +136,7 @@ jobs:
     needs: [detect, vulncheck]
     if: fromJson(needs.detect.outputs.matrix).version[0] != null && !inputs.vulncheck-only
     name: K8s e2e tests
-    runs-on: large-8_32
+    runs-on: large-amd64-8_32-ubuntu2404
     timeout-minutes: 300
     strategy:
       fail-fast: false

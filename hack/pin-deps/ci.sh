@@ -277,10 +277,10 @@ cmd_release_tests() {
   return "$rc"
 }
 
-# Prints {"include":[{"version":"v1.36.7","runner":"large-8_32"}, ...]}: the
+# Prints {"include":[{"version":"v1.36.7","runner":"large-amd64-8_32-ubuntu2404"}, ...]}: the
 # Kubernetes patch releases .github/workflows/release.yaml builds, one job each.
 # A version with Go dependency pins is built from source and tested (unit,
-# integration, e2e), so it gets a large-8_32 runner; the others only download binaries, on ubuntu-latest.
+# integration, e2e), so it gets a large-amd64-8_32-ubuntu2404 runner; the others only download binaries, on ubuntu-latest.
 # Env: KUBERNETES_VERSION_INPUT (only that version, rebuilt even when its
 # release exists), else the stable releases on PAGE/PER_PAGE (default 1/50) of
 # kubernetes/kubernetes from minor version 1.MIN_MINOR (default 28) on, without
@@ -335,7 +335,7 @@ cmd_release_versions() {
     pins=$("${deps_dir}/pins-for.sh" "$version")
     runner=ubuntu-latest
     if [ -n "$pins" ]; then
-      runner=large-8_32
+      runner=large-amd64-8_32-ubuntu2404
     fi
     echo "Kubernetes ${version}: building on ${runner}" >&2
     jq -nc --arg version "$version" --arg runner "$runner" '{version: $version, runner: $runner}'
