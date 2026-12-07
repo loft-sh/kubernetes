@@ -180,12 +180,23 @@ cmd_vulncheck() {
   [ "$count" -eq 0 ]
 }
 
+# go test runs go vet before the tests. A pin can raise the go directive (for
+# example x/net >= v0.60.0 needs go 1.26), which turns on newer vet checks that
+# the unchanged Kubernetes source of an older minor fails. Upstream runs vet in
+# a separate verify job, so it is off here for the unit and integration tests.
+no_vet_goflags() {
+  echo "${GOFLAGS:+${GOFLAGS} }-vet=off"
+}
+
 # Runs the Kubernetes unit tests, as upstream's pull-kubernetes-unit does.
-# Env: WHAT to narrow them to packages (see make test).
+# make test runs them with -race and a 180s timeout per package; some packages
+# (apimachinery's cbor fuzz tests, ~90s alone) exceed that on a shared runner,
+# so the default here is 600s.
+# Env: WHAT to narrow them to packages (see make test), KUBE_TIMEOUT.
 cmd_unit() {
   local k8s_dir="${1:?usage: $0 unit <kubernetes source dir>}"
   cd "$k8s_dir"
-  make test
+  GOFLAGS="$(no_vet_goflags)" KUBE_TIMEOUT="${KUBE_TIMEOUT:--timeout=600s}" make test
 }
 
 # Runs the Kubernetes integration tests, as upstream's
@@ -196,7 +207,7 @@ cmd_integration() {
   local k8s_dir="${1:?usage: $0 integration <kubernetes source dir>}"
   cd "$k8s_dir"
   ./hack/install-etcd.sh
-  PATH="${PWD}/third_party/etcd:${PATH}" make test-integration
+  PATH="${PWD}/third_party/etcd:${PATH}" GOFLAGS="$(no_vet_goflags)" make test-integration
 }
 
 # Runs the Kubernetes e2e tests on kind with kind's hack/ci/e2e-k8s.sh (the
