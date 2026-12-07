@@ -3,8 +3,17 @@ CONTAINERD_VERSION="2.3.7"
 RUNC_VERSION="v1.4.3"
 CRICTL_VERSION="v1.36.0"
 ETCD_VERSION="v3.7.4"
-KONNECTIVITY_VERSION="v0.37.1"
+KONNECTIVITY_VERSION="v0.37.2"
 PAUSE_IMAGE_VERSION="3.10.2"
 KINE_VERSION="v0.17.6.vcluster.0"
 HELM_VERSION="v4.3.2"
 TAILSCALED_VERSION="v1.96.4-loft.2"
+K8S_GO_DEP_PINS=(
+  v1.37.3:golang.org/x/net@v0.62.0  # CVE-2026-78659, CVE-2026-78660, CVE-2026-78669, CVE-2026-78663, CVE-2026-97032
+  v1.37.3:google.golang.org/grpc@v1.83.2  # CVE-2026-84304, CVE-2026-84445
+  v1.37.3:go.etcd.io/etcd/server/v3@v3.7.1  # CVE-2026-73500 in client/pkg; raises the whole etcd family to v3.7.1
+  v1.37.3:go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.47.0  # CVE-2026-81870 (low)
+  v1.37.3:go.opentelemetry.io/otel@v1.47.0        # CVE-2026-128086 (medium, baggage)
+  v1.37.3:go.opentelemetry.io/otel/sdk@v1.47.0    # CVE-2026-128085 (medium), CVE-2026-81870 (low)
+  v1.37.3:go.opentelemetry.io/otel/trace@v1.47.0  # CVE-2026-128085 (medium)
+)
