@@ -153,6 +153,11 @@ jobs:
           version: ${{ matrix.version }}
           dir: ${{ env.K8S_DIR }}
 
+      # ubuntu-26.04 runners default to 128 inotify instances; the kind nodes
+      # share them with the host and the e2e specs exhaust them.
+      - name: Raise inotify limits
+        run: sudo sysctl -w fs.inotify.max_user_instances=8192 fs.inotify.max_user_watches=524288
+
       - name: E2E tests on kind
         env:
           ARTIFACTS: ${{ github.workspace }}/artifacts
