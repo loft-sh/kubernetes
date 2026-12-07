@@ -236,25 +236,9 @@ cmd_e2e() {
   chmod +x "${tools_dir}/kind"
   curl -fsSLo "${tools_dir}/e2e-k8s.sh" "https://raw.githubusercontent.com/kubernetes-sigs/kind/${kind_version}/hack/ci/e2e-k8s.sh"
 
-  raise_inotify_limits
   export PATH="${tools_dir}:${PATH}"
   cd "$k8s_dir"
   bash "${tools_dir}/e2e-k8s.sh"
-}
-
-# The kind nodes and every container in them share the host's inotify limits.
-# Ubuntu 26.04 runners allow 128 instances per user, which the e2e specs
-# exhaust ("failed to create fsnotify watcher: too many open files" from
-# kubectl logs). Raises them, never lowers them.
-raise_inotify_limits() {
-  local key want have
-  for key in fs.inotify.max_user_instances=8192 fs.inotify.max_user_watches=524288; do
-    want="${key#*=}"
-    have=$(sysctl -n "${key%=*}")
-    if [ "$have" -lt "$want" ] && ! sudo -n sysctl -w "$key"; then
-      echo "Warning: ${key%=*} is ${have}, could not raise it to ${want}; e2e specs may fail with 'too many open files'" >&2
-    fi
-  done
 }
 
 # Clones the patch release into a temporary directory, applies its pins with

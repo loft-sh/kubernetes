@@ -93,6 +93,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # ubuntu-26.04 runners default to 128 inotify instances; the kind nodes
+      # share them with the host and the e2e specs exhaust them.
+      - name: Raise inotify limits
+        run: sudo sysctl -w fs.inotify.max_user_instances=8192 fs.inotify.max_user_watches=524288
+
       - name: Build, test and publish Kubernetes ${{ matrix.version }}
         env:
           # No token in a dry run, so a release upload could not go through by mistake.
