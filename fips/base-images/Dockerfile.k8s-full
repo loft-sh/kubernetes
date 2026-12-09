@@ -2,7 +2,7 @@
 # pin-go-deps.sh, e.g.
 #   docker buildx build -f fips/base-images/Dockerfile.k8s-full \
 #     --build-context pin-deps=./hack/pin-deps fips/base-images
-ARG GO_VERSION=1.26.10
+ARG GO_VERSION=1.26.12
 FROM docker.io/library/golang:${GO_VERSION}-bookworm AS build
 
 # No defaults for KUBERNETES_VERSION, CNI_PLUGINS_VERSION, RUNC_VERSION and CONTAINERD_VERSION:
@@ -59,7 +59,7 @@ RUN \
 
 
 FROM docker.io/library/golang:${GO_VERSION}-bookworm AS build-cni-plugins
-ARG GO_VERSION=1.26.10
+ARG GO_VERSION=1.26.12
 ARG CNI_PLUGINS_VERSION
 ARG CNI_META_PLUGINS="bandwidth firewall portmap"
 ARG CNI_MAIN_PLUGINS="bridge loopback"
@@ -111,7 +111,7 @@ RUN set -ex; \
 
 
 FROM docker.io/library/golang:${GO_VERSION}-bookworm AS build-runc
-ARG GO_VERSION=1.26.10
+ARG GO_VERSION=1.26.12
 ARG RUNC_VERSION
 
 RUN apt-get update -y && \
@@ -148,7 +148,7 @@ RUN \
 
 
 FROM docker.io/library/golang:${GO_VERSION}-bookworm AS build-containerd
-ARG GO_VERSION=1.26.10
+ARG GO_VERSION=1.26.12
 ARG CONTAINERD_VERSION
 
 
