@@ -49,10 +49,14 @@ fork_asset_sha256() {
     tailscale/v1.78.1-loft.11/tailscaled-linux-arm64) echo 009b65d563939613340c9ce856ef535efce90a90da7760e2a96b6d774cee2b8d ;;
     tailscale/v1.78.1-loft.15/tailscaled-linux-amd64) echo 8cd198fef877c04588f13fdbb98e8063f8ab9a0547264a77559b89ff7a086a66 ;;
     tailscale/v1.78.1-loft.15/tailscaled-linux-arm64) echo 083e214e6ab8b130ac8b2f9396d339410097c0a6ec929ef31ec0f5dce2d9799e ;;
+    tailscale/v1.78.1-loft.16/tailscaled-linux-amd64) echo fe16396460d291ff7885b9b20b030d0965231cbbe002060eb57e6749c7a44892 ;;
+    tailscale/v1.78.1-loft.16/tailscaled-linux-arm64) echo 5ed34ee814a1fb5679e33eb96cbfc38b1ecce0630c2099148ada6991770ac0b5 ;;
     tailscale/v1.96.4-loft.2/tailscaled-linux-amd64) echo 2efcc605350bee5d00d5dff3ad0cad7ae9091f47d66f42bdb28997cf4fe081c3 ;;
     tailscale/v1.96.4-loft.2/tailscaled-linux-arm64) echo c08e7917f46d5119de69fbf748c0acb96d378d27c62ce798c17223cde6940a5d ;;
     tailscale/v1.96.4-loft.3/tailscaled-linux-amd64) echo fab1f70e5ba5568e82734aff42d15a193c2c30af7ca01aec2cb46047cda4bc9d ;;
     tailscale/v1.96.4-loft.3/tailscaled-linux-arm64) echo 35711b43a2f92be808d3b7caaad1960794a3e37cf9d2804bf7a909c4f4ce86ac ;;
+    tailscale/v1.96.4-loft.5/tailscaled-linux-amd64) echo 6ad4094c9612c7e780e4254df2d25d6ba78b2634748d7f2e93b5194d1d2d1991 ;;
+    tailscale/v1.96.4-loft.5/tailscaled-linux-arm64) echo 8b21159dd968bbfe23eb7de3a0cac48b3045254e090404594394982e4c3aa60b ;;
     *) return 1 ;;
   esac
 }
