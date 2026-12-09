@@ -12,7 +12,7 @@ ETCD_VERSION=""
 KINE_VERSION=""
 KONNECTIVITY_VERSION=""
 # Default; per-k8s overlays (hack/kubernetes-v1.X) may set TAILSCALED_VERSION to override.
-TAILSCALED_VERSION="v1.78.1-loft.15"
+TAILSCALED_VERSION="v1.78.1-loft.16"
 TARGETARCH="amd64"
 # Go dependency pins of this version, from the overlay (see pin-deps/pins-for.sh).
 K8S_GO_DEP_PINS=""
