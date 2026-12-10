@@ -11,8 +11,7 @@
 #   ci.sh integration <dir>   Run the Kubernetes integration tests, against etcd.
 #   ci.sh e2e <dir>           Run the Kubernetes e2e tests on kind.
 #   ci.sh release-versions    Print the release workflow's matrix of versions
-#                             to build, each saying whether it is built from
-#                             source (and tested) or from dl.k8s.io.
+#                             to build.
 #   ci.sh report              Sum up the job results for the required check.
 set -euo pipefail
 
@@ -237,12 +236,11 @@ cmd_e2e() {
   bash "${tools_dir}/e2e-k8s.sh"
 }
 
-# Prints {"include":[{"version":"v1.36.7","source":true}, ...]}: the Kubernetes
-# patch releases .github/workflows/release.yaml builds, each in its own run of
-# release-version.yaml. source is true when a Go dependency pin raises one of
-# its dependencies (effective-pins.sh, as download.sh decides): it is built from
-# source and tested before it is published; otherwise it keeps the dl.k8s.io
-# binaries and is not tested.
+# Prints {"include":[{"version":"v1.36.7"}, ...]}: the Kubernetes patch
+# releases .github/workflows/release.yaml builds, each in its own run of
+# release-version.yaml, which decides there whether it is built from source.
+# Nothing here reads a version's go.mod, so one version's lookup failing cannot
+# keep the others from being built.
 # Env: KUBERNETES_VERSION_INPUT (only that version, rebuilt even when its
 # release exists), else the stable releases on PAGE/PER_PAGE (default 1/50) of
 # kubernetes/kubernetes from minor version 1.MIN_MINOR (default 28) on, without
@@ -250,7 +248,7 @@ cmd_e2e() {
 # up existing releases.
 cmd_release_versions() {
   cd "$repo_dir"
-  local force="${FORCE:-false}" min_minor="${MIN_MINOR:-28}" versions version source view pins auth=()
+  local force="${FORCE:-false}" min_minor="${MIN_MINOR:-28}" versions version view auth=()
   if ! [[ "$min_minor" =~ ^[0-9]+$ ]]; then
     echo "Error: kubernetes_minor_version must be a number, e.g. 34, got: ${min_minor}" >&2
     exit 1
@@ -293,16 +291,7 @@ cmd_release_versions() {
         exit 1
       fi
     fi
-    # On its own line, so a broken overlay or an unreadable go.mod stops here.
-    pins=$("${deps_dir}/effective-pins.sh" "$version")
-    source=false
-    if [ -n "$pins" ]; then
-      source=true
-      echo "Kubernetes ${version}: from source with ${pins}, tested" >&2
-    else
-      echo "Kubernetes ${version}: dl.k8s.io binaries" >&2
-    fi
-    jq -nc --arg version "$version" --argjson source "$source" '{version: $version, source: $source}'
+    jq -nc --arg version "$version" '{version: $version}'
   done | jq -sc '{include: .}'
 }
 

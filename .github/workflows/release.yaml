@@ -61,10 +61,10 @@ jobs:
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
           [ "$DRY_RUN" != true ] || echo "**Dry run: builds and tests, publishes nothing.**" >> "$GITHUB_STEP_SUMMARY"
           echo "### Kubernetes versions to build" >> "$GITHUB_STEP_SUMMARY"
-          echo "${matrix}" | jq -r '.include[] | "- \(.version): \(if .source then "from source with Go dependency pins, tested" else "dl.k8s.io binaries" end)"' >> "$GITHUB_STEP_SUMMARY"
+          echo "${matrix}" | jq -r '.include[] | "- \(.version)"' >> "$GITHUB_STEP_SUMMARY"
 
-  # One run of release-version.yaml per version: build, the tests of a source
-  # build in parallel, then publish. Its jobs narrow these permissions; only
+  # One run of release-version.yaml per version: plan, build, the tests of a
+  # source build in parallel, then publish. Its jobs narrow these permissions; only
   # publish, which a dry run skips, can write.
   release:
     needs: versions
@@ -79,5 +79,4 @@ jobs:
     uses: ./.github/workflows/release-version.yaml
     with:
       version: ${{ matrix.version }}
-      source: ${{ matrix.source }}
       dry_run: ${{ inputs.dry_run == true }}

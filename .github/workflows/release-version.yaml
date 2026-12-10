@@ -2,14 +2,21 @@ name: Release Kubernetes version
 
 # One Kubernetes patch release, called by release.yaml once per version, so a
 # version that fails cannot hold up the others:
-#   build:   download.sh gets the binaries (built from source when a Go
-#            dependency pin raises a dependency), and the images are built
-#            without pushing them, so a broken build stops here.
+#   plan:    whether a Go dependency pin raises a dependency of the version
+#            (effective-pins.sh); then it is built from source and tested.
+#   build:   download.sh gets the binaries (built from source when plan says
+#            so), and the images are built into OCI archives without pushing
+#            them, so a broken build stops here.
 #   unit, integration, e2e: only for a source build, in parallel; they build
 #            their own binaries from the same source, pins and toolchain.
-#   publish: uploads the archives to the GitHub release and pushes the images,
-#            once the build and every test passed. A dry run skips it, so a
-#            dry run never gets a token that can write.
+#   publish: pushes the images Build built and uploads the archives to the
+#            GitHub release, once the build and every test passed. A dry run
+#            skips it, so a dry run never gets a token that can write.
+#
+# Artifact names carry the run attempt, so re-running failed jobs does not clash
+# with an artifact an earlier attempt uploaded; publish downloads the build by
+# the artifact ID from build's outputs, which a re-run keeps for a build that
+# passed in an earlier attempt.
 
 on:
   workflow_call:
@@ -18,10 +25,6 @@ on:
         description: Kubernetes patch release, e.g. v1.36.7
         required: true
         type: string
-      source:
-        description: Built from source with Go dependency pins, and tested
-        required: true
-        type: boolean
       dry_run:
         description: Build and test, but publish nothing
         required: false
@@ -35,11 +38,40 @@ env:
   K8S_DIR: k8s-src
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      source: ${{ steps.plan.outputs.source }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Built from source?
+        id: plan
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          pins=$(./hack/pin-deps/effective-pins.sh "$VERSION")
+          if [ -n "$pins" ]; then
+            echo "source=true" >> "$GITHUB_OUTPUT"
+            echo "Kubernetes ${VERSION}: from source with Go dependency pins, tested: ${pins}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "source=false" >> "$GITHUB_OUTPUT"
+            echo "Kubernetes ${VERSION}: dl.k8s.io binaries" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
     name: Build
+    needs: plan
     # The source build compiles Kubernetes for two architectures.
-    runs-on: ${{ inputs.source && 'large-8_32' || 'ubuntu-latest' }}
+    runs-on: ${{ needs.plan.outputs.source == 'true' && 'large-8_32' || 'ubuntu-latest' }}
     timeout-minutes: 120
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -49,28 +81,26 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Get the binaries
+      - name: Build the binaries and the images
         env:
           VERSION: ${{ inputs.version }}
-        run: ./hack/release-version.sh build "$VERSION" "${RUNNER_TEMP}/release-files.tar"
+        run: ./hack/release-version.sh build "$VERSION" "${RUNNER_TEMP}/release"
 
-      # As one tar: an artifact does not keep the binaries' executable bit.
+      # The release files as one tar (an artifact does not keep the binaries'
+      # executable bit) and the images as OCI archives.
       - name: Upload the build
+        id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: release-files-${{ inputs.version }}
-          path: ${{ runner.temp }}/release-files.tar
+          name: release-build-${{ inputs.version }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release
           retention-days: 7
           if-no-files-found: error
 
-      - name: Build the images
-        env:
-          VERSION: ${{ inputs.version }}
-        run: ./hack/release-version.sh images "$VERSION"
-
   unit:
     name: Unit tests
-    if: inputs.source
+    needs: plan
+    if: needs.plan.outputs.source == 'true'
     runs-on: large-8_32
     timeout-minutes: 240
     steps:
@@ -90,7 +120,8 @@ jobs:
 
   integration:
     name: Integration tests
-    if: inputs.source
+    needs: plan
+    if: needs.plan.outputs.source == 'true'
     runs-on: large-8_32
     timeout-minutes: 240
     steps:
@@ -110,7 +141,8 @@ jobs:
 
   e2e:
     name: E2E tests
-    if: inputs.source
+    needs: plan
+    if: needs.plan.outputs.source == 'true'
     runs-on: large-amd64-8_32-ubuntu2404
     timeout-minutes: 300
     steps:
@@ -139,17 +171,17 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: release-e2e-${{ inputs.version }}
+          name: release-e2e-${{ inputs.version }}-attempt-${{ github.run_attempt }}
           path: artifacts
           if-no-files-found: ignore
 
   publish:
     name: Publish
-    needs: [build, unit, integration, e2e]
+    needs: [plan, build, unit, integration, e2e]
     # The tests are skipped, not passed, for a version from dl.k8s.io.
     if: >-
       !cancelled() && !inputs.dry_run && needs.build.result == 'success' &&
-      (!inputs.source || (needs.unit.result == 'success' && needs.integration.result == 'success' && needs.e2e.result == 'success'))
+      (needs.plan.outputs.source != 'true' || (needs.unit.result == 'success' && needs.integration.result == 'success' && needs.e2e.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -161,9 +193,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -174,12 +203,14 @@ jobs:
       - name: Download the build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          name: release-files-${{ inputs.version }}
-          path: ${{ runner.temp }}
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/release
+          # Into path itself, not a directory named after the artifact.
+          merge-multiple: true
 
       - name: Publish Kubernetes ${{ inputs.version }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           VERSION: ${{ inputs.version }}
-        run: ./hack/release-version.sh publish "$VERSION" "${RUNNER_TEMP}/release-files.tar"
+        run: ./hack/release-version.sh publish "$VERSION" "${RUNNER_TEMP}/release"
