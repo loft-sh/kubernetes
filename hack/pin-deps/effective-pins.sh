@@ -3,8 +3,9 @@
 # Kubernetes patch release: its pins (pins-for.sh) minus the ones its go.mod
 # already meets. Empty output means the release keeps the dl.k8s.io binaries;
 # otherwise it is built from source with these pins and tested before it is
-# published. download.sh and the release workflow's matrix (ci.sh
-# release-versions) both decide with it, so they cannot disagree.
+# published. download.sh and the Plan job of
+# .github/workflows/release-version.yaml both decide with it, so they cannot
+# disagree.
 #
 # Usage: effective-pins.sh <kubernetes version, e.g. v1.36.7>
 set -euo pipefail
