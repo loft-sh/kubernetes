@@ -6,7 +6,7 @@ LABEL maintainer="vCluster Labs <support@vcluster.com>"
 LABEL description="Kubernetes control plane components (apiserver, controller-manager, scheduler)"
 
 # Install necessary packages
-RUN apk --no-cache add \
+RUN apk update && apk upgrade --no-cache && apk --no-cache add \
       ca-certificates bash curl tzdata \
     && addgroup -g 1000 kubernetes \
     && adduser -D -u 1000 -G kubernetes kubernetes \
